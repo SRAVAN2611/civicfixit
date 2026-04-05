@@ -65,9 +65,17 @@ export default function MyComplaints() {
                             <span className="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black rounded-xl uppercase tracking-wider">
                             {issue.category}
                             </span>
-                            <span className={`px-2 py-1 text-[10px] font-black rounded-lg uppercase ${issue.status === 'pending' ? 'bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400' : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400'}`}>
-                            {issue.status}
-                            </span>
+                            <div className="flex flex-wrap gap-2 justify-end">
+                                <span className={`px-2 py-1 text-[10px] font-black rounded-lg uppercase ${issue.severity_level === 'critical' ? 'bg-red-500 text-white' : issue.severity_level === 'high' ? 'bg-orange-500 text-white' : issue.severity_level === 'low' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
+                                {issue.severity_level} Severity
+                                </span>
+                                <span className={`px-2 py-1 text-[10px] font-black rounded-lg uppercase ${issue.priority_level === 'Critical' ? 'bg-red-500/20 text-red-500' : issue.priority_level === 'High' ? 'bg-orange-500/20 text-orange-500' : issue.priority_level === 'Medium' ? 'bg-blue-500/20 text-blue-500' : 'bg-gray-500/20 text-gray-500'}`}>
+                                {issue.priority_level} Priority
+                                </span>
+                                <span className={`px-2 py-1 text-[10px] font-black rounded-lg uppercase ${issue.status === 'pending' ? 'bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400' : 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400'}`}>
+                                {issue.status}
+                                </span>
+                            </div>
                         </div>
                         
                         <h3 className="text-xl font-black mb-2 text-gray-900 dark:text-white">{issue.title}</h3>

@@ -9,7 +9,10 @@ def create_app():
     app = Flask(__name__)
     CORS(app)
     
-    # Configuration
-    app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "supersecretkey")
+    # Configuration - Security Enforced
+    jwt_secret = os.getenv("JWT_SECRET_KEY")
+    if not jwt_secret:
+        raise ValueError("Critical Security Failure: No JWT_SECRET_KEY set in environment.")
+    app.config["JWT_SECRET_KEY"] = jwt_secret
     
     return app

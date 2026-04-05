@@ -4,7 +4,17 @@ from utils.validators import validate_issue_data
 from models.issue_model import IssueModel
 from flask_jwt_extended import jwt_required, get_jwt_identity, verify_jwt_in_request
 from bson import ObjectId
-from datetime import datetime
+from datetime import datetime, timezone
+from utils.gamification import award_points
+from werkzeug.utils import secure_filename
+from flask import current_app
+import os
+import uuid
+
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 issue_bp = Blueprint('issues', __name__)
 
@@ -19,8 +29,31 @@ def get_current_user_id():
 def get_issues():
     current_user_id = get_current_user_id()
     issues = list(issues_collection.find().sort("created_at", -1))
-    formatted_issues = [IssueModel.format_issue(issue, current_user_id) for issue in issues]
+    
+    # Pre-compute location frequencies for Priority Engine O(N)
+    location_counts = {}
+    for issue in issues:
+        loc = issue.get("location_name", "")
+        location_counts[loc] = location_counts.get(loc, 0) + 1
+        
+    formatted_issues = [IssueModel.format_issue(issue, current_user_id, location_counts) for issue in issues]
     return jsonify(formatted_issues), 200
+
+@issue_bp.route('/upload', methods=['POST'])
+@jwt_required()
+def upload_file():
+    if 'file' not in request.files:
+        return jsonify({"message": "No file parameter"}), 400
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({"message": "No file selected"}), 400
+    if file and allowed_file(file.filename):
+        filename = secure_filename(file.filename)
+        unique_filename = f"{uuid.uuid4().hex}_{filename}"
+        save_path = os.path.join(current_app.config['UPLOAD_FOLDER'], unique_filename)
+        file.save(save_path)
+        return jsonify({"url": f"/uploads/{unique_filename}"}), 200
+    return jsonify({"message": "Invalid file type"}), 400
 
 @issue_bp.route('', methods=['POST'], strict_slashes=False)
 @jwt_required()
@@ -39,16 +72,22 @@ def create_issue():
         "lat": float(data['lat']),
         "lng": float(data['lng']),
         "category": data['category'],
+        "severity_level": data.get('severity_level', 'medium'),
         "status": "pending",
         "upvotes": 0,
         "upvoted_by": [],
         "bookmarked_by": [],
+        "images": data.get('images', []),
+        "resolution_images": [],
         "created_at": datetime.utcnow().isoformat(),
         "user_id": ObjectId(current_user_id)
     }
 
     result = issues_collection.insert_one(new_issue)
     new_issue['_id'] = result.inserted_id
+    
+    # GAMIFICATION
+    award_points(current_user_id, 5)
     
     return jsonify(IssueModel.format_issue(new_issue, current_user_id)), 201
 
@@ -110,14 +149,28 @@ def resolve_issue(issue_id):
             
         if issue.get("status") == "resolved":
             return jsonify({"message": "Issue is already resolved"}), 400
+            
+        resolution_images = request.json.get("resolution_images", []) if request.json else []
+        if not resolution_images:
+            return jsonify({"message": "Resolution requires at least one image proof"}), 400
 
         issues_collection.update_one(
             {"_id": ObjectId(issue_id)},
             {"$set": {
                 "status": "resolved", 
-                "resolved_by": ObjectId(current_user_id)
+                "resolved_by": ObjectId(current_user_id),
+                "resolution_images": resolution_images
             }}
         )
+        
+        # Gamification: Resolve Points based on severity explicitly
+        severity = issue.get("severity_level", "medium").lower()
+        bonus = 20 # medium
+        if severity == "low": bonus = 10
+        elif severity == "high": bonus = 50
+        elif severity == "critical": bonus = 100
+        
+        award_points(current_user_id, 50 + bonus)
         
         updated = issues_collection.find_one({"_id": ObjectId(issue_id)})
         return jsonify({"message": "Marked as resolved!", "issue": IssueModel.format_issue(updated, current_user_id)}), 200
@@ -148,6 +201,7 @@ def toggle_upvote(issue_id):
                 {"_id": ObjectId(issue_id)}, 
                 {"$inc": {"upvotes": 1}, "$addToSet": {"upvoted_by": ObjectId(current_user_id)}}
             )
+            award_points(current_user_id, 10)
             msg = "Upvoted successfully"
 
         updated = issues_collection.find_one({"_id": ObjectId(issue_id)})

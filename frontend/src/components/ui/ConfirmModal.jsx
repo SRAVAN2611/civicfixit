@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Check, X } from 'lucide-react';
 
-export default function ConfirmModal({ isOpen, onClose, onConfirm, title, message, isDestructive = false }) {
+export default function ConfirmModal({ isOpen, onClose, onConfirm, title, message, isDestructive = false, children }) {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -26,7 +26,7 @@ export default function ConfirmModal({ isOpen, onClose, onConfirm, title, messag
                 </div>
                 <h3 className="text-2xl font-black mb-2 text-gray-900 dark:text-white">{title}</h3>
                 <p className="text-gray-500 dark:text-gray-400 mb-8">{message}</p>
-                
+                {children}
                 <div className="flex gap-4 w-full">
                     <button onClick={onClose} className="flex-1 py-3 px-4 rounded-xl font-bold bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 transition active:scale-95 flex items-center justify-center gap-2">
                         <X size={18}/> Cancel

@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { MapPin, Search, TrendingUp, AlertTriangle } from 'lucide-react';
+import { MapPin, Search, TrendingUp, AlertTriangle, Image as ImageIcon, X } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, LineChart, Line, XAxis, YAxis, CartesianGrid, Area, AreaChart } from 'recharts';
+import { AnimatePresence, motion } from 'framer-motion';
 import api from '../../services/api';
 import LeafletMap from '../../components/ui/LeafletMap';
 
@@ -31,10 +32,14 @@ export default function Overview() {
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   
-  // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 300);
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [priorityFilter, setPriorityFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('Latest');
+  
+  // Image Gallery State
+  const [selectedImage, setSelectedImage] = useState(null);
 
   useEffect(() => {
     fetchIssues();
@@ -53,12 +58,20 @@ export default function Overview() {
   };
 
   const filteredIssues = useMemo(() => {
-      return issues.filter(issue => {
+      let filtered = issues.filter(issue => {
           if (categoryFilter !== 'All' && issue.category !== categoryFilter) return false;
+          if (priorityFilter !== 'All' && issue.priority_level !== priorityFilter) return false;
           if (debouncedSearch && !issue.title.toLowerCase().includes(debouncedSearch.toLowerCase())) return false;
           return true;
       });
-  }, [issues, categoryFilter, debouncedSearch]);
+      
+      if (sortBy === 'Priority') {
+          filtered.sort((a,b) => (b.priority_score || 0) - (a.priority_score || 0));
+      } else {
+          filtered.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+      }
+      return filtered;
+  }, [issues, categoryFilter, priorityFilter, debouncedSearch, sortBy]);
 
   const stats = useMemo(() => {
       const pending = filteredIssues.filter(i => i.status === 'pending').length;
@@ -117,14 +130,25 @@ export default function Overview() {
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-primary" size={20} />
                   <input value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} type="text" placeholder="Search report titles..." className="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-2xl pl-12 pr-4 py-4 focus:outline-none focus:ring-2 focus:ring-primary transition text-gray-900 dark:text-white font-medium shadow-inner" />
               </div>
-              <div className="flex gap-4">
-                  <select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)} className="w-full bg-gray-50 dark:bg-black/40 border-gray-200 dark:border-white/10 rounded-2xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-gray-900 dark:text-white font-bold text-sm shadow-inner transition">
+              <div className="flex flex-wrap gap-4">
+                  <select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)} className="flex-1 min-w-[140px] bg-gray-50 dark:bg-black/40 border-gray-200 dark:border-white/10 rounded-2xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-gray-900 dark:text-white font-bold text-sm shadow-inner transition">
                       <option value="All">All Categories</option>
                       <option>Pothole</option>
                       <option>Streetlight</option>
                       <option>Graffiti</option>
                       <option>Public Transit</option>
                       <option>Other</option>
+                  </select>
+                  <select value={priorityFilter} onChange={e=>setPriorityFilter(e.target.value)} className="flex-1 min-w-[140px] bg-gray-50 dark:bg-black/40 border-gray-200 dark:border-white/10 rounded-2xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-gray-900 dark:text-white font-bold text-sm shadow-inner transition">
+                      <option value="All">All Priorities</option>
+                      <option>Critical</option>
+                      <option>High</option>
+                      <option>Medium</option>
+                      <option>Low</option>
+                  </select>
+                  <select value={sortBy} onChange={e=>setSortBy(e.target.value)} className="flex-1 min-w-[140px] bg-gray-50 dark:bg-black/40 border-gray-200 dark:border-white/10 rounded-2xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer text-gray-900 dark:text-white font-bold text-sm shadow-inner transition">
+                      <option>Latest</option>
+                      <option>Priority</option>
                   </select>
               </div>
           </div>
@@ -188,13 +212,38 @@ export default function Overview() {
                             <h4 className="font-black text-gray-800 dark:text-gray-100 truncate pr-2 text-lg">
                                 <HighlightText text={issue.title} highlight={debouncedSearch} />
                             </h4>
-                            <span className={`text-[10px] font-black uppercase px-3 py-1 rounded-lg ${issue.status === 'resolved' ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/20 text-amber-600 dark:text-amber-400'}`}>
-                                {issue.status}
-                            </span>
+                            <div className="flex flex-wrap gap-2">
+                                <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-lg ${issue.severity_level === 'critical' ? 'bg-red-500 text-white' : issue.severity_level === 'high' ? 'bg-orange-500 text-white' : issue.severity_level === 'low' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'} shadow-sm`}>
+                                    {issue.severity_level} Severity
+                                </span>
+                                <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-lg ${issue.priority_level === 'Critical' ? 'bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30 shadow-[0_0_10px_rgba(239,68,68,0.3)]' : issue.priority_level === 'High' ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400 border border-orange-500/30' : issue.priority_level === 'Medium' ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400' : 'bg-gray-500/20 text-gray-600 dark:text-gray-400'}`}>
+                                    {issue.priority_level} Priority
+                                </span>
+                                <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-lg ${issue.status === 'resolved' ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-gray-200/50 text-gray-600 dark:text-gray-400 dark:bg-white/5'}`}>
+                                    {issue.status}
+                                </span>
+                            </div>
                         </div>
                         <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-3 mb-4 flex-1">
                             {issue.description}
                         </p>
+                        
+                        {(issue.images?.length > 0) && (
+                            <div className="flex gap-2 mb-3 overflow-x-auto pb-1 hide-scrollbar">
+                                {issue.images.map((img, idx) => (
+                                    <div key={idx} onClick={() => setSelectedImage(`http://localhost:5000${img}`)} className="h-10 w-10 shrink-0 rounded-lg overflow-hidden border border-gray-200 dark:border-white/10 cursor-pointer hover:border-primary hover:scale-105 transition">
+                                        <img src={`http://localhost:5000${img}`} className="w-full h-full object-cover" />
+                                    </div>
+                                ))}
+                                {issue.resolution_images?.length > 0 && issue.resolution_images.map((img, idx) => (
+                                    <div key={`res-${idx}`} onClick={() => setSelectedImage(`http://localhost:5000${img}`)} className="h-10 w-10 shrink-0 rounded-lg overflow-hidden border-2 border-emerald-500/50 cursor-pointer hover:border-emerald-500 hover:scale-105 transition relative">
+                                        <div className="absolute inset-x-0 bottom-0 bg-emerald-500 text-white text-[8px] font-black uppercase text-center">After</div>
+                                        <img src={`http://localhost:5000${img}`} className="w-full h-full object-cover" />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
                         <div className="mt-auto flex justify-between items-center pt-2">
                             <span className="text-xs font-black text-gray-500 bg-gray-100 dark:bg-white/10 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/5 shadow-inner">
                                 {issue.category}
@@ -208,6 +257,20 @@ export default function Overview() {
             </div>
         )}
       </div>
+
+      <AnimatePresence>
+          {selectedImage && (
+              <motion.div initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} className="fixed inset-0 z-[500] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 min-h-screen">
+                  <div className="relative max-w-5xl w-full h-fit flex justify-center">
+                     <button onClick={() => setSelectedImage(null)} className="absolute -top-12 right-0 md:-right-12 text-white bg-white/10 hover:bg-white/20 rounded-full p-2 transition">
+                         <X size={24} />
+                     </button>
+                     <motion.img initial={{scale: 0.9, y: 20}} animate={{scale: 1, y: 0}} exit={{scale: 0.9}} src={selectedImage} className="max-h-[85vh] object-contain rounded-2xl shadow-2xl border border-white/10" />
+                  </div>
+              </motion.div>
+          )}
+      </AnimatePresence>
+
     </div>
   );
 }

@@ -8,9 +8,14 @@ import { Send } from 'lucide-react';
 export default function ReportIssue() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({ 
-      title: '', description: '', location_name: '', lat: null, lng: null, category: 'Pothole' 
+      title: '', description: '', location_name: '', lat: null, lng: null, category: 'Pothole', severity_level: 'medium'
   });
+  const [selectedFiles, setSelectedFiles] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleFileChange = (e) => {
+      setSelectedFiles([...e.target.files]);
+  };
 
   const submitIssue = async (e) => {
     e.preventDefault();
@@ -19,9 +24,19 @@ export default function ReportIssue() {
     }
 
     setIsSubmitting(true);
+    let uploadedImages = [];
     try {
-      await api.post('/issues', formData);
-      toast.success('Report broadcasted successfully!');
+      if (selectedFiles.length > 0) {
+          for (let file of selectedFiles) {
+              const fd = new FormData();
+              fd.append('file', file);
+              const res = await api.post('/issues/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+              uploadedImages.push(res.data.url);
+          }
+      }
+      
+      await api.post('/issues', { ...formData, images: uploadedImages });
+      toast.success('Report broadcasted & gamification points awarded!');
       navigate('/dashboard/my-complaints');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Signal failure');
@@ -59,6 +74,20 @@ export default function ReportIssue() {
                             <option>Other</option>
                         </select>
                         </div>
+                        <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 uppercase tracking-wider">Severity Level</label>
+                        <select required value={formData.severity_level} onChange={e => setFormData({...formData, severity_level: e.target.value})} className={`w-full border-2 focus:ring-2 ring-primary rounded-2xl px-3 py-4 text-gray-900 dark:text-white outline-none transition font-bold ${
+                            formData.severity_level === 'critical' ? 'bg-red-500/10 border-red-500/50' :
+                            formData.severity_level === 'high' ? 'bg-orange-500/10 border-orange-500/50' :
+                            formData.severity_level === 'low' ? 'bg-emerald-500/10 border-emerald-500/50' :
+                            'bg-amber-500/10 border-amber-500/50 dark:bg-black/30 dark:border-white/10'
+                        }`}>
+                            <option value="low">🟢 Low - Minor inconvenience</option>
+                            <option value="medium">🟡 Medium - Needs attention</option>
+                            <option value="high">🟠 High - Serious issue</option>
+                            <option value="critical">🔴 Critical - Urgent / dangerous</option>
+                        </select>
+                        </div>
                     </div>
 
                     <div>
@@ -68,7 +97,21 @@ export default function ReportIssue() {
 
                     <div>
                         <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 uppercase tracking-wider">Detailed Description</label>
-                        <textarea required value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="w-full bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 rounded-2xl px-5 py-4 text-gray-900 dark:text-white focus:ring-2 ring-primary outline-none transition h-40 resize-none font-medium" placeholder="Provide details to assist crews with resolution..."></textarea>
+                        <textarea required value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="w-full bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 rounded-2xl px-5 py-4 text-gray-900 dark:text-white focus:ring-2 ring-primary outline-none transition h-32 resize-none font-medium" placeholder="Provide details to assist crews with resolution..."></textarea>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 uppercase tracking-wider">Photographic Proof (Optional)</label>
+                        <input type="file" multiple accept="image/*" onChange={handleFileChange} className="w-full bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 rounded-2xl px-5 py-3 text-gray-900 dark:text-white file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-black file:bg-primary/20 file:text-primary hover:file:bg-primary/30 outline-none transition cursor-pointer" />
+                        {selectedFiles.length > 0 && (
+                            <div className="flex gap-2 mt-3 overflow-x-auto pb-2">
+                                {selectedFiles.map((file, i) => (
+                                    <div key={i} className="min-w-[60px] h-[60px] rounded-lg bg-gray-200 dark:bg-gray-800 border border-gray-300 dark:border-white/20 flex items-center justify-center overflow-hidden">
+                                        <img src={URL.createObjectURL(file)} className="object-cover w-full h-full" alt="proof" />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
 

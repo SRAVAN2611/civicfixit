@@ -3,7 +3,9 @@
 
   # 🏙️ CivicFixIt 3D | Awwwards-Level Smart City Dashboard
   
-  *A unified web portal mapping real-world infrastructure problems using React Three Fiber, Vanilla Leaflet clustering, and Framer Motion.*
+  *A unified web portal mapping real-world infrastructure problems using React Three Fiber, Vanilla Leaflet clustering, Gamified Ranking Systems, and Framer Motion.*
+
+  ![Platform Overview](/screenshots/dashboard_mock.jpg)
 
   [![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
   [![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
@@ -26,10 +28,14 @@ This application was engineered specifically to transcend the visual threshold o
 
 - **🪐 3D Landing Page Environment:** A mesmerizing WebGL-powered hero section featuring a mathematically oscillating noise-warped mesh and floating particle system via `@react-three/fiber`.
 - **🗺️ Leaflet Cluster Map Engine:** A custom-layered OpenStreetMap instance directly bound with the `leaflet.markercluster` backend. Markers auto-bundle together with dynamically expanding radius fields depending on viewport zoom.
+- **🧠 Intelligent Priority vs User Severity:** Users subjectively rank problems using the `Severity` factor upon reporting. The system independently tracks an autonomous `Priority Engine` computing real-time `Critical` threat levels by combining geospatial density clustering, time elapsed, community upvotes, and the User Severity baseline.
+- **🏆 Civic Gamification & Leaderboards:** A tiered ranking architecture (Bronze -> Elite) designed to drive engagement. Resolving `Critical` severity reports nets up to +150 bonus Civic Points on top of a 50pt base, populating a global Top 20 user Leaderboard.
+- **📸 Media Proof Validation:** Direct HTML form integrations transmitting `multipart/form-data` natively into the backend, allowing users to embed Before/After infrastructure evidence into an interactive Framer Motion Gallery modal.
 - **🔐 Deep JWT Authentication:** Flask-based JSON Web Token authorization handles strict REST `POST/DELETE` pathways to protect the immutable integrity of public reports.
 - **🤝 The "Resolution Workflow":** The ultimate mechanics allowing citizens to verify that a problem is locally "Resolved", thereby elevating their cryptographic permission level to permanently delete the server-side report altogether.
 - **📊 Real-Time Analytics Component:** Deeply integrated with `Recharts`. Typing into the Master Search completely recalculates the spatial geometries of the Pie Chart and Top Threat algorithms in ~300ms.
 - **✨ Complete Glassmorphism UI:** Zero `<window.confirm>` components exist. Everything relies on soft blur arrays, backdrop filters (`backdrop-blur-xl`), `useDebounce`, and `<framer-motion>` exit animations for pure seamless interactions.
+
 
 ---
 

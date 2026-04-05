@@ -10,6 +10,7 @@ export default function ResolutionCenter() {
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, type: null, issueId: null });
+  const [resolutionFiles, setResolutionFiles] = useState([]);
 
   useEffect(() => {
     fetchIssues();
@@ -27,12 +28,23 @@ export default function ResolutionCenter() {
   };
 
   const execResolve = async () => {
+    if (resolutionFiles.length === 0) {
+        return toast.error("Proof of resolution is highly required.");
+    }
     try {
-        const res = await api.post(`/issues/${confirmModal.issueId}/resolve`);
+        let uploaded = [];
+        for (let file of resolutionFiles) {
+            const formData = new FormData();
+            formData.append('file', file);
+            const res = await api.post('/issues/upload', formData, { headers: { 'Content-Type': 'multipart/form-data'}});
+            uploaded.push(res.data.url);
+        }
+        const res = await api.post(`/issues/${confirmModal.issueId}/resolve`, { resolution_images: uploaded });
         setIssues(issues.map(i => i.id === confirmModal.issueId ? res.data.issue : i));
-        toast.success("Thank you for improving the community!");
-    } catch {
-        toast.error("Failed to mark resolved.");
+        toast.success("Community points awarded for resolving this fault!");
+        setResolutionFiles([]);
+    } catch (e) {
+        toast.error(e.response?.data?.message || "Failed to mark resolved.");
     }
   };
 
@@ -77,7 +89,17 @@ export default function ResolutionCenter() {
                     {unresolved.map(issue => (
                         <div key={issue.id} className="glass-card bg-white dark:bg-surface/60 p-6 flex flex-col border border-gray-100 dark:border-white/10 relative overflow-hidden group">
                            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition"><ShieldCheck size={100}/></div>
-                           <h3 className="text-xl font-bold mb-2 relative z-10">{issue.title}</h3>
+                           <h3 className="text-xl font-bold mb-2 relative z-10 flex flex-col items-start gap-2">
+                               <span className="truncate w-full pr-2">{issue.title}</span>
+                               <div className="flex gap-2">
+                                   <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-md ${issue.severity_level === 'critical' ? 'bg-red-500 text-white' : issue.severity_level === 'high' ? 'bg-orange-500 text-white' : issue.severity_level === 'low' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
+                                      {issue.severity_level} Severity
+                                   </span>
+                                   <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-md ${issue.priority_level === 'Critical' ? 'bg-red-500/20 text-red-500' : issue.priority_level === 'High' ? 'bg-orange-500/20 text-orange-500' : issue.priority_level === 'Medium' ? 'bg-blue-500/20 text-blue-500' : 'bg-gray-500/20 text-gray-500'}`}>
+                                      {issue.priority_level} Priority
+                                   </span>
+                               </div>
+                           </h3>
                            <p className="text-gray-600 dark:text-gray-400 text-sm mb-4 line-clamp-3 relative z-10">{issue.description}</p>
                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-6 relative z-10">{issue.location_name}</p>
                            
@@ -132,7 +154,14 @@ export default function ResolutionCenter() {
             title={confirmModal.type === 'resolve' ? 'Verify Resolution' : 'Permanent Deletion'}
             message={confirmModal.type === 'resolve' ? 'Did you physically solve this public infrastructure issue? By confirming, you claim verification rights.' : 'This will permanently destroy the database record. Ensure the city is fully clean.'}
             isDestructive={confirmModal.type === 'delete'}
-        />
+        >
+            {confirmModal.type === 'resolve' && (
+                <div className="w-full mb-6 text-left">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2 uppercase tracking-wider">Upload Photographic Proof *</label>
+                    <input type="file" required multiple accept="image/*" onChange={(e) => setResolutionFiles([...e.target.files])} className="w-full bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-2 text-sm text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-emerald-500/20 file:text-emerald-500 hover:file:bg-emerald-500/30 outline-none transition cursor-pointer" />
+                </div>
+            )}
+        </ConfirmModal>
     </div>
   );
 }

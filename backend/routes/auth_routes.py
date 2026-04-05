@@ -23,7 +23,10 @@ def register():
     new_user = {
         "name": name,
         "email": email,
-        "password": hashed_password
+        "password": hashed_password,
+        "points": 0,
+        "level": "Bronze",
+        "badges": []
     }
 
     users_collection.insert_one(new_user)
@@ -40,4 +43,13 @@ def login():
         return jsonify({"message": "Invalid credentials"}), 401
 
     access_token = create_access_token(identity=str(user['_id']))
-    return jsonify({"token": access_token, "user": {"id": str(user['_id']), "name": user['name'], "email": user['email']}}), 200
+    return jsonify({
+        "token": access_token, 
+        "user": {
+            "id": str(user['_id']), 
+            "name": user['name'], 
+            "email": user['email'],
+            "points": user.get('points', 0),
+            "level": user.get('level', 'Bronze')
+        }
+    }), 200

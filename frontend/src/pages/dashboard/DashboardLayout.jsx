@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, Map, PlusCircle, CheckCircle, List, Bell, Menu, X } from 'lucide-react';
+import { LogOut, Map, PlusCircle, CheckCircle, List, Bell, Menu, X, Trophy } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ThemeToggle from '../../components/ui/ThemeToggle';
 import api from '../../services/api';
@@ -40,6 +40,7 @@ export default function DashboardLayout() {
       { path: '/dashboard/report', icon: <PlusCircle size={18}/>, label: 'Report Issue' },
       { path: '/dashboard/resolutions', icon: <CheckCircle size={18}/>, label: 'Resolution Center' },
       { path: '/dashboard/my-complaints', icon: <List size={18}/>, label: 'My Complaints' },
+      { path: '/dashboard/leaderboard', icon: <Trophy size={18}/>, label: 'Leaderboard' },
   ];
 
   const MobileMenu = () => (

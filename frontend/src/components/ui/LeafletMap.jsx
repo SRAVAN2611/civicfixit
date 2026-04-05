@@ -81,9 +81,9 @@ export default function LeafletMap({
 
       group.clearLayers();
 
-      const getCustomIcon = (status) => L.divIcon({
+      const getCustomIcon = (status, priority) => L.divIcon({
           className: 'custom-div-icon bg-transparent',
-          html: `<div class="w-8 h-8 rounded-[10px] sm:rounded-2xl border-2 sm:border-4 shadow-xl transition-transform hover:scale-110 flex items-center justify-center ${status === 'resolved' ? 'bg-gradient-to-tr from-emerald-500 to-emerald-400 border-white shadow-emerald-500/50' : 'bg-gradient-to-tr from-amber-500 to-amber-400 border-white shadow-amber-500/50'}"><div class="w-2 h-2 sm:w-3 sm:h-3 bg-white rounded-full"></div></div>`,
+          html: `<div class="w-8 h-8 rounded-[10px] sm:rounded-2xl border-2 sm:border-4 shadow-xl transition-transform hover:scale-110 flex items-center justify-center ${priority === 'Critical' ? 'bg-gradient-to-tr from-red-600 to-red-500 border-white shadow-red-500/60 animate-pulse' : priority === 'High' ? 'bg-gradient-to-tr from-orange-500 to-amber-500 border-white shadow-orange-500/50' : status === 'resolved' ? 'bg-gradient-to-tr from-emerald-500 to-emerald-400 border-white shadow-emerald-500/50' : 'bg-gradient-to-tr from-blue-500 to-blue-400 border-white shadow-blue-500/50'}"><div class="w-2 h-2 sm:w-3 sm:h-3 ${priority === 'Critical' ? 'bg-red-100' : 'bg-white'} rounded-full"></div></div>`,
           iconSize: [32, 32],
           iconAnchor: [16, 32],
           popupAnchor: [0, -32]
@@ -101,8 +101,13 @@ export default function LeafletMap({
 
               popupContent.innerHTML = `
                   <h3 class="font-black text-gray-800 text-base mb-1 truncate pr-2">${issue.title}</h3>
-                  <div class="inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase mb-2 ${issue.status === 'resolved' ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}">
-                     ${issue.status}
+                  <div class="flex gap-2 mb-2">
+                     <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${issue.status === 'resolved' ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}">
+                        ${issue.status}
+                     </span>
+                     <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${issue.priority_level === 'Critical' ? 'bg-red-500/20 text-red-600' : issue.priority_level === 'High' ? 'bg-orange-500/20 text-orange-600' : issue.priority_level === 'Medium' ? 'bg-blue-500/20 text-blue-600' : 'bg-gray-500/20 text-gray-600'}">
+                        ${issue.priority_level} Priority
+                     </span>
                   </div>
                   <p class="text-xs text-gray-500 mb-4 block overflow-hidden text-ellipsis line-clamp-2 border-b border-gray-100 pb-3">${issue.description}</p>
                   <div class="flex gap-2 w-full mt-2">
@@ -134,7 +139,7 @@ export default function LeafletMap({
                   });
               }
 
-              L.marker([issue.lat, issue.lng], { icon: getCustomIcon(issue.status) })
+              L.marker([issue.lat, issue.lng], { icon: getCustomIcon(issue.status, issue.priority_level) })
                   .addTo(group)
                   .bindPopup(popupContent, { className: 'premium-popup shadow-2xl rounded-2xl border-0 overflow-hidden backdrop-blur-xl' });
           }

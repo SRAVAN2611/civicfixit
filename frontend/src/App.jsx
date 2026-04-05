@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ProtectedRoute from './components/ProtectedRoute';
 
 // Dashboard Layout & Pages
 import DashboardLayout from './pages/dashboard/DashboardLayout';
@@ -12,6 +13,7 @@ import Overview from './pages/dashboard/Overview';
 import ReportIssue from './pages/dashboard/ReportIssue';
 import ResolutionCenter from './pages/dashboard/ResolutionCenter';
 import MyComplaints from './pages/dashboard/MyComplaints';
+import Leaderboard from './pages/dashboard/Leaderboard';
 
 // Wrap routes to provide location for AnimatePresence
 function AnimatedRoutes() {
@@ -26,12 +28,15 @@ function AnimatedRoutes() {
         <Route path="/register" element={<PageTransition><Register /></PageTransition>} />
         
         {/* Layout wrapper itself should anim in once, but nested don't need full page tear down */}
-        <Route path="/dashboard" element={<PageTransition><DashboardLayout /></PageTransition>}>
-          <Route index element={<Overview />} />
-          <Route path="report" element={<ReportIssue />} />
-          <Route path="resolutions" element={<ResolutionCenter />} />
-          <Route path="my-complaints" element={<MyComplaints />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<PageTransition><DashboardLayout /></PageTransition>}>
+            <Route index element={<Overview />} />
+            <Route path="report" element={<ReportIssue />} />
+            <Route path="resolutions" element={<ResolutionCenter />} />
+            <Route path="my-complaints" element={<MyComplaints />} />
+            <Route path="leaderboard" element={<Leaderboard />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Route>
         </Route>
       </Routes>
     </AnimatePresence>

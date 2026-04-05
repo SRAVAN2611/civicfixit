@@ -16,5 +16,21 @@ def get_profile():
     return jsonify({
         "id": str(user['_id']),
         "name": user['name'],
-        "email": user['email']
+        "email": user['email'],
+        "points": user.get('points', 0),
+        "level": user.get('level', 'Bronze')
     }), 200
+
+@user_bp.route('/leaderboard', methods=['GET'])
+def get_leaderboard():
+    # Return top 20 users sorted by points
+    users = list(users_collection.find({}, {"name": 1, "points": 1, "level": 1, "_id": 1}).sort("points", -1).limit(20))
+    result = []
+    for u in users:
+        result.append({
+            "id": str(u["_id"]),
+            "name": u["name"],
+            "points": u.get("points", 0),
+            "level": u.get("level", "Bronze")
+        })
+    return jsonify(result), 200

@@ -24,6 +24,10 @@ venv.bak/
 .env.test.local
 .env.production.local
 
+# File Uploads
+backend/uploads/*
+!backend/uploads/.gitkeep
+
 # OS Specific
 .DS_Store
 Thumbs.db
